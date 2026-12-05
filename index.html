@@ -37,6 +37,10 @@
   .search{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);
     color:var(--txt);font-size:16px;margin-bottom:14px}
   .sec-title{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:18px 2px 8px}
+  .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+  .summary div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 4px;text-align:center}
+  .summary b{display:block;font-size:20px;color:var(--acc2)}
+  .summary span{font-size:12px;color:var(--mut)}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
   .theme{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;text-align:left;color:var(--txt);font:inherit}
   .theme:active{background:var(--card2)}
@@ -266,7 +270,11 @@ function renderHome(){
     html += `<button class="continue" id="cont"><span class="play">▶</span><span style="min-width:0"><div class="small">Continuar assistindo</div>
       <div style="font-weight:650;word-break:break-word">${esc(last.title)}</div><div class="small">${esc(last.theme)}${p.t ? " · " + fmt(p.t) : ""}</div></span></button>`;
   }
-  html += `<div class="sec-title">Temas (${library.themes.length})</div><div class="grid">`;
+  let totV = 0, totD = 0;
+  library.themes.forEach(t => { const s = themeStats(t); totV += s.total; totD += s.done; });
+  html += `<div class="summary"><div><b>${library.themes.length}</b><span>temas</span></div><div><b>${totV}</b><span>vídeos</span></div>
+    <div><b>${totD}</b><span>assistidos</span></div><div><b>${totV ? Math.round(totD / totV * 100) : 0}%</b><span>concluído</span></div></div>`;
+  html += `<div class="sec-title">Temas</div><div class="grid">`;
   library.themes.forEach((t, i) => {
     const s = themeStats(t);
     html += `<button class="theme" data-t="${i}"><div class="nm">${esc(t.name)}</div>
