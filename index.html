@@ -93,6 +93,7 @@ const LS = {
 };
 let progress = LS.get("mv.progress", {});      // chave -> {t, d, done, at}
 let settings = LS.get("mv.settings", {rate:1, auto:true});
+if (!settings.repeat) settings.repeat = "off";   // off | one | theme
 let lastKey = LS.get("mv.last", null);
 let lastNames = LS.get("mv.themes", []);       // nomes dos temas da última vez (só para exibir)
 function saveProgress(){ LS.set("mv.progress", progress); }
@@ -323,7 +324,7 @@ async function renderVideo(key){
     <div class="small" style="margin:0 2px">${v.idx + 1} de ${t.videos.length} em ${esc(t.name)}</div>
     <div class="row" id="rates">${rates.map(r => `<button class="chip ${r === settings.rate ? "on" : ""}" data-r="${r}">${String(r).replace(".", ",")}x</button>`).join("")}</div>
     <div class="row"><button class="chip" id="b10">↺ 10s</button><button class="chip" id="f10">10s ↻</button>
-      <button class="chip" id="done"></button></div>
+      <button class="chip" id="done"></button><button class="chip" id="rep"></button></div>
     <div class="nav2"><button class="btn sec" id="prev" ${prev ? "" : "disabled style='opacity:.4'"}>⏮ Anterior</button>
       <button class="btn" id="next" ${next ? "" : "disabled style='opacity:.4'"}>Próximo ⏭</button></div>`;
   const vid = document.getElementById("vid");
@@ -331,6 +332,11 @@ async function renderVideo(key){
   const p = progress[key] || (progress[key] = { t: 0, d: 0, done: false });
   const paintDone = () => { doneBtn.textContent = p.done ? "✓ Assistido" : "Marcar como assistido"; doneBtn.classList.toggle("on", p.done); };
   paintDone();
+  const repBtn = document.getElementById("rep");
+  const REP = { off: "🔁 Repetir: não", one: "🔂 Repetir este vídeo", theme: "🔁 Repetir o tema" };
+  const paintRep = () => { repBtn.textContent = REP[settings.repeat]; repBtn.classList.toggle("on", settings.repeat !== "off"); vid.loop = settings.repeat === "one"; };
+  repBtn.onclick = () => { settings.repeat = { off: "one", one: "theme", theme: "off" }[settings.repeat]; LS.set("mv.settings", settings); paintRep(); };
+  paintRep();
   doneBtn.onclick = () => { p.done = !p.done; if (!p.done && p.d && p.t > p.d - 3) p.t = 0; saveProgress(); paintDone(); };
   document.getElementById("rates").querySelectorAll(".chip").forEach(c => c.onclick = () => {
     settings.rate = +c.dataset.r; LS.set("mv.settings", settings); vid.playbackRate = settings.rate;
@@ -355,11 +361,17 @@ async function renderVideo(key){
   });
   vid.addEventListener("ratechange", () => { /* o player do sistema pode mudar a velocidade */ });
   vid.addEventListener("play", () => { vid.playbackRate = settings.rate; });
+  let lastT = 0;
+  vid.addEventListener("timeupdate", () => {
+    if (vid.loop && lastT > vid.duration - 1.5 && vid.currentTime < 1 && !p.done){ p.done = true; saveProgress(); paintDone(); }
+    lastT = vid.currentTime;
+  });
   vid.addEventListener("pause", store);
   vid.addEventListener("seeked", store);
   vid.addEventListener("timeupdate", () => { const n = Date.now(); if (n - saveTimer > 3000){ saveTimer = n; store(); } });
   vid.addEventListener("ended", () => {
     p.done = true; p.t = 0; saveProgress(); paintDone();
+    if (settings.repeat === "theme"){ swap("v=" + encodeURIComponent((next || t.videos[0]).key)); return; }
     if (settings.auto && next) swap("v=" + encodeURIComponent(next.key));
   });
   vid.addEventListener("error", () => {
